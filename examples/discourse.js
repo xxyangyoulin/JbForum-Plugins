@@ -41,9 +41,9 @@ globalThis.adapter = {
     if (!data.title || !Array.isArray(data.post_stream?.posts)) throw new Error("正文接口结构不匹配");
     const posts = [];
     for (const p of data.post_stream.posts) {
-      const content = await ctx.select(p.cooked || "", "body", page.url);
+      const content = await ctx.extract(p.cooked || "", "body", {blocks: {mode: "content"}}, page.url);
       posts.push({id: String(p.id), author: p.username, time: p.created_at,
-        content: content[0]?.text || "", imageUrls: []});
+        blocks: content[0].blocks});
     }
     const last = data.post_stream.posts[data.post_stream.posts.length - 1];
     const nextPageUrl = last && data.highest_post_number > last.post_number

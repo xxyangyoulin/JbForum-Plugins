@@ -23,7 +23,7 @@ def package(path):
     manifest, code = data["manifest"], data["code"]
     assert ID.fullmatch(manifest["id"]), "invalid plugin id"
     assert isinstance(manifest["name"], str) and 0 < len(manifest["name"]) <= 100
-    assert type(manifest["apiVersion"]) is int and manifest["apiVersion"] == 1
+    assert type(manifest["apiVersion"]) is int and manifest["apiVersion"] == 2
     assert type(manifest["version"]) is int and manifest["version"] > 0
     hosts = manifest["allowedHosts"]
     assert isinstance(hosts, list) and 0 < len(hosts) <= 20 and len(set(hosts)) == len(hosts)

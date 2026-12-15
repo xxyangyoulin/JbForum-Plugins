@@ -1,4 +1,13 @@
 {
   "apiVersion": 1,
-  "plugins": []
+  "plugins": [
+    {
+      "id": "v2ex",
+      "name": "V2EX",
+      "version": 2,
+      "description": "公开节点、帖子与回复分页，保留段落、代码、链接和图片顺序。",
+      "downloadUrl": "https://raw.githubusercontent.com/xxyangyoulin/JbForum-Plugins/main/plugins/v2ex.forum.json",
+      "sha256": "416387ea5d4a48b92c472b0e477ffaa1dda11780e11fd17bbfc1148c0c2a78d6"
+    }
+  ]
 }
