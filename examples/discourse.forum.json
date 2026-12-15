@@ -1,0 +1,18 @@
+{
+  "manifest": {
+    "id": "example.discourse",
+    "name": "Discourse JSON 适配起点",
+    "version": 1,
+    "apiVersion": 1,
+    "baseUrl": "https://meta.discourse.org/",
+    "allowedHosts": [
+      "meta.discourse.org"
+    ],
+    "capabilities": [
+      "boards",
+      "threads",
+      "thread"
+    ]
+  },
+  "code": "globalThis.adapter = {\n  async boards(ctx) {\n    const url = await ctx.resolve(\"categories.json\", ctx.site.baseUrl);\n    const page = await ctx.http({url});\n    if (page.status !== 200) throw new Error(\"分类请求失败：\" + page.status);\n    const data = JSON.parse(page.body);\n    if (!Array.isArray(data.category_list?.categories)) throw new Error(\"分类接口结构不匹配\");\n    const boards = [];\n    for (const c of data.category_list.categories) {\n      boards.push({title: c.name, description: c.description_text || \"\",\n        url: await ctx.resolve(\"c/\" + c.slug + \"/\" + c.id + \".json\", ctx.site.baseUrl)});\n    }\n    return {boards};\n  },\n  async threads(ctx, input) {\n    const page = await ctx.http({url: input.url});\n    if (page.status !== 200) throw new Error(\"列表请求失败：\" + page.status);\n    const data = JSON.parse(page.body);\n    if (!Array.isArray(data.topic_list?.topics)) throw new Error(\"主题列表接口结构不匹配\");\n    const threads = [];\n    for (const t of data.topic_list.topics) {\n      threads.push({id: String(t.id), title: t.title,\n        url: await ctx.resolve(\"t/\" + t.id + \".json\", ctx.site.baseUrl),\n        publishedAt: t.created_at || \"\", repliesText: String(Math.max(0, t.posts_count - 1))});\n    }\n    let nextPageUrl = null;\n    if (data.topic_list.more_topics_url) {\n      let path = data.topic_list.more_topics_url;\n      const query = path.indexOf(\"?\");\n      const route = query < 0 ? path : path.slice(0, query);\n      const suffix = query < 0 ? \"\" : path.slice(query);\n      path = (route.endsWith(\".json\") ? route : route + \".json\") + suffix;\n      nextPageUrl = await ctx.resolve(path, page.url);\n    }\n    return {threads, nextPageUrl};\n  },\n  async thread(ctx, input) {\n    const page = await ctx.http({url: input.url});\n    if (page.status !== 200) throw new Error(\"主题请求失败：\" + page.status);\n    const data = JSON.parse(page.body);\n    if (!data.title || !Array.isArray(data.post_stream?.posts)) throw new Error(\"正文接口结构不匹配\");\n    const posts = [];\n    for (const p of data.post_stream.posts) {\n      const content = await ctx.select(p.cooked || \"\", \"body\", page.url);\n      posts.push({id: String(p.id), author: p.username, time: p.created_at,\n        content: content[0]?.text || \"\", imageUrls: []});\n    }\n    const last = data.post_stream.posts[data.post_stream.posts.length - 1];\n    const nextPageUrl = last && data.highest_post_number > last.post_number\n      ? await ctx.resolve(\"t/\" + data.id + \"/\" + (last.post_number + 1) + \".json\", ctx.site.baseUrl) : null;\n    return {title: data.title, url: page.url, posts, nextPageUrl};\n  }\n};\n"
+}
